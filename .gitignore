@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.hwb/
+.agents/skills/
+demo/summary.py
+demo/review.md
+dist/
+build/
+*.sqlite*
+*.log

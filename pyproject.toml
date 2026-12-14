@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harness-workbench"
+version = "0.1.0"
+description = "Portable task checkpoints with agentctl, skillctl and native harness adapters"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+hwb = "harness_workbench.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["harness_workbench*"]

@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "agentctl": {"url":"https://github.com/anan1999/agentctl.git","commit":"f4fbc301359bab589c2e6365f08b51841a795335"},
+  "skillctl": {"url":"https://github.com/anan1999/skillctl.git","commit":"904258c22d56e71d8cb14c29d5515a0cca037d69"}
+}
