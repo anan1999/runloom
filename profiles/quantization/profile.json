@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "template_only": true,
+  "request_id": "REPLACE-WITH-EXPERIMENT-ID",
+  "goal": "Use quantization-validation to implement and independently verify a bound full-INT8 Linux HTP experiment",
+  "skills": ["project-delivery", "quantization-validation"],
+  "max_requests": 8,
+  "protected_paths": ["experiment/acceptance.json", "experiment/check_candidate.py", "experiment/check_release.py"],
+  "phases": [
+    {"role":"implementer","agent":"quantization-engineer","write_paths":["experiment/build.py","experiment/results.json"],"check":"experiment/check_candidate.py","instruction":"Use pinned model/data manifests and frozen acceptance rules. Modify only owned files; record evidence and unresolved failures."},
+    {"role":"reviewer","agent":"quantization-reviewer","write_paths":["experiment/review.md"],"check":"experiment/check_release.py","instruction":"Independently verify source/license, split isolation, precision/partition evidence, quality and matched timing for every runtime. Do not upload on missing evidence."}
+  ]
+}

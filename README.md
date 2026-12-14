@@ -1,5 +1,9 @@
 # Runloom
 
+This is the **quantization specialization**. Start with [main](https://github.com/anan1999/runloom/tree/main)
+for other projects. Read [the quantization binding guide](profiles/quantization/README.md)
+before using the unbound profile; it does not run models or publish by itself.
+
 **Switch tools. Keep the work moving.**
 
 Runloom keeps a project's task, agent definitions, pinned skills, acceptance evidence

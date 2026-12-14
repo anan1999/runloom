@@ -1,7 +1,59 @@
 {
   "schema_version": 1,
   "roles": {
-    "implementer": {"version":"0.2.0","domain":"project-implementation","skills":["project-delivery"],"capabilities":["read","write","check"],"description":"Implement only the assigned project files and run its frozen checks."},
-    "reviewer": {"version":"0.2.0","domain":"independent-validation","skills":["project-delivery"],"capabilities":["read","write-report","check"],"description":"Review saved changes and task-specific evidence without changing implementation."}
+    "implementer": {
+      "version": "0.2.0",
+      "domain": "project-implementation",
+      "skills": [
+        "project-delivery"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "check"
+      ],
+      "description": "Implement only the assigned project files and run its frozen checks."
+    },
+    "reviewer": {
+      "version": "0.2.0",
+      "domain": "independent-validation",
+      "skills": [
+        "project-delivery"
+      ],
+      "capabilities": [
+        "read",
+        "write-report",
+        "check"
+      ],
+      "description": "Review saved changes and task-specific evidence without changing implementation."
+    },
+    "quantization-engineer": {
+      "version": "0.2.0",
+      "domain": "model-quantization",
+      "skills": [
+        "project-delivery",
+        "quantization-validation"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "check"
+      ],
+      "description": "Implement only the assigned project files and run its frozen checks."
+    },
+    "quantization-reviewer": {
+      "version": "0.2.0",
+      "domain": "quantization-evidence-review",
+      "skills": [
+        "project-delivery",
+        "quantization-validation"
+      ],
+      "capabilities": [
+        "read",
+        "write-report",
+        "check"
+      ],
+      "description": "Review saved changes and task-specific evidence without changing implementation."
+    }
   }
 }

@@ -3,6 +3,9 @@
   "objects": {
     "b668e6ac902e5f000826eaef246229a6f53171f9371a19c5d563c78018498fbd": {
       "text": "---\nname: project-delivery\ndescription: Complete a scoped project change with pinned acceptance checks and a portable handoff, independent of project language or application domain.\n---\n\nRead the task context and prior artifacts. Change only the current phase's owned paths.\nUse the frozen acceptance command; do not rewrite tests or thresholds to make a change pass.\nWrite the implementation or requested report before checking it. Distinguish process success,\ntest coverage and actual task acceptance. Record limitations and missing dependencies explicitly.\nAt handoff preserve task identity, files, skill versions, failures and remaining budget.\nDo not retry failed paid requests or repeat an external side effect on ambiguous completion.\n"
+    },
+    "e9b308f3a6da89d474b2dd2c7595a9807fedf87d5f07f1c222ab3c62eaf8342c": {
+      "text": "---\nname: quantization-validation\ndescription: Prepare and audit Linux full-INT8 HTP model experiments with held-out quality, matched latency and three-runtime evidence before a Hugging Face release.\n---\n\nBind the exact checkpoint SHA-256, upstream weight license, input/output contract,\ncalibration split and disjoint held-out split before selecting a candidate. Preserve\nthe original FP32 quality baseline. Tune only on calibration/selection data.\n\nFor this profile, require Linux, full learned-graph INT8 and HTP execution for\nTFLite, ONNX and QNN native. Inspect compiled graphs and backend partition logs;\nsuccessful inference alone does not establish either condition. Record any host\npre/postprocessing explicitly and include it in matched end-to-end timings.\n\nFreeze task-specific quality metrics and allowed losses before experimentation.\nUse the same checkpoint, data, board, power/performance settings, warmup and timing\nboundary for the baseline and candidate. Label a reconstructed Qualcomm default\nbaseline as reconstructed; do not claim it is an official published model.\n\nKeep work and bulky assets on the configured remote workspace. Measure free space\nbefore materialization. Retain original weights, calibration provenance, the best\ncandidate and verification records; delete only scoped, authorized failed or\nsuperseded artifacts after checking references. Never delete Git or the only copy\nof a retained asset. Report unknown/missing measurements as missing, never zero.\n\nBefore HF upload require all three runtime checks, quality and speed gates,\nredistribution rights, downloadable models, reproducible inference examples,\nI/O and postprocessing specs, provenance and measured quality/latency reports.\nPublish private first under the task's authorization. Cloud compilation and device\noperations need their own existing authorization; never retry a paid request\nautomatically. An unbound profile is not an accepted experiment.\n"
     }
   },
   "schema_version": 1,
@@ -18,6 +21,19 @@
       },
       "upstream_files": {
         "SKILL.md": "b668e6ac902e5f000826eaef246229a6f53171f9371a19c5d563c78018498fbd"
+      }
+    },
+    {
+      "files": {
+        "SKILL.md": "e9b308f3a6da89d474b2dd2c7595a9807fedf87d5f07f1c222ab3c62eaf8342c"
+      },
+      "name": "quantization-validation",
+      "source_revision": {
+        "commit": null,
+        "dirty": false
+      },
+      "upstream_files": {
+        "SKILL.md": "e9b308f3a6da89d474b2dd2c7595a9807fedf87d5f07f1c222ab3c62eaf8342c"
       }
     }
   ]
