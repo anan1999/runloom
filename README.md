@@ -1,10 +1,6 @@
 # Runloom
 
-**Switch tools. Keep the work moving.**
-
-Runloom keeps a project's task, agent definitions, pinned skills, acceptance evidence
-and remaining Gateway budget outside any single coding harness. One selected harness
-can work through a task; another can claim its next checked phase on the same host.
+Runloom keeps task state, agent definitions, pinned skills, and acceptance evidence available when a project switches coding tools. Goose and an existing Codex session can take successive checked phases on the same host. It uses agentctl for planning and skillctl for skill management. The shared request budget covers calls through Runloom’s scoped Gateway proxy; it does not cover native Codex subscription calls. The live pilot documented below was conducted on v0.1.0.
 
 [Architecture](docs/ARCHITECTURE.md) · [Current checks](docs/VALIDATION-v0.2.md) · [Historical live validation](docs/VALIDATION.md)
 · [Quantization branch](https://github.com/anan1999/runloom/tree/codex/quantization)
@@ -120,3 +116,4 @@ measurements do not automatically validate later releases or actual model quanti
 Runloom coordinates trusted-host tools; it is not an OS sandbox. Hard request accounting
 covers the scoped Gateway proxy, not opaque native Codex subscription calls. Requested
 effort is recorded; provider-internal thinking enforcement and unknown costs remain unknown.
+
