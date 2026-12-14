@@ -57,6 +57,7 @@ class TaskTests(unittest.TestCase):
         context=self.w.context(self.id,token)
         self.assertEqual(context['task_id'],self.id);self.assertEqual(context['stage'],1)
         self.assertEqual(context['remaining_requests'],1)
+        self.assertEqual(context['files']['source.py']['text'],'value=1\n')
 
     def test_failed_upstream_is_not_retried(self):
         token=self.w.claim(self.id,'goose');n=self.w.reserve(self.id,token,'fixture','low')
@@ -79,7 +80,9 @@ class TaskTests(unittest.TestCase):
         self.checkpoint();capsule=self.w.export(self.id)
         dest=Workbench(self.root/'new-host');self.assertEqual(dest.restore(capsule),self.id)
         self.assertEqual(dest.status(self.id)['used'],1)
-        token=dest.claim(self.id,'codex');self.assertEqual(dest.context(self.id,token)['stage'],1)
+        self.assertEqual(dest.status(self.id)['stage'],1)
+        self.assertEqual(dest.status(self.id)['state'],'archived')
+        with self.assertRaises(ValueError):dest.claim(self.id,'codex')
 
     def test_tampered_capsule_and_existing_conflict(self):
         self.checkpoint();capsule=self.w.export(self.id)
@@ -93,13 +96,26 @@ class TaskTests(unittest.TestCase):
         for path in ['../outside','/absolute','.hwb/state.sqlite3','x\\y','C:/x']:
             with self.assertRaises(ValueError):self.w.path(path)
         try:(self.root/'link').symlink_to(self.root/'skill.md')
-        except OSError:return
+        except OSError:self.skipTest('Host does not allow creating symlinks')
         with self.assertRaises(ValueError):self.w.path('link')
 
     def test_original_token_is_fenced_after_handoff(self):
         token=self.w.claim(self.id,'goose');self.w.check(self.id,token);self.w.checkpoint(self.id,token)
         self.w.claim(self.id,'codex')
         with self.assertRaises(ValueError):self.w.write(self.id,token,'review.md','x',None)
+
+    def test_crlf_capsule_is_byte_exact(self):
+        token=self.w.claim(self.id,'fixture')
+        self.w.write(self.id,token,'source.py','value=1\r\n',None)
+        self.w.check(self.id,token);self.w.checkpoint(self.id,token)
+        destination=Workbench(self.root/'other')
+        destination.restore(self.w.export(self.id))
+        self.assertEqual((destination.root/'source.py').read_bytes(),b'value=1\r\n')
+
+    def test_failed_request_cannot_be_sealed_as_success(self):
+        token=self.w.claim(self.id,'goose');n=self.w.reserve(self.id,token,'fixture','low')
+        self.w.response(self.id,token,n,None,failed=True);self.w.check(self.id,token)
+        with self.assertRaises(ValueError):self.w.checkpoint(self.id,token)
 
 
 if __name__=='__main__':unittest.main()

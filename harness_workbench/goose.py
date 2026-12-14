@@ -65,7 +65,8 @@ class Gate:
                         sequence=gate.w.reserve(gate.identity,gate.lease,body['model'],gate.selection['effort'])
                         body['stream']=False;body['max_tokens']=4096
                         body.pop('max_completion_tokens',None)
-                        body['reasoning_effort']=gate.selection['effort']
+                        if gate.selection['effort']=='default':body.pop('reasoning_effort',None)
+                        else:body['reasoning_effort']=gate.selection['effort']
                         request=urllib.request.Request(gate.gateway['base'].rstrip('/')+'/chat/completions',
                             data=json.dumps(body).encode(),headers={'Content-Type':'application/json',
                             'Authorization':'Bearer '+gate.gateway['key']})
@@ -93,10 +94,11 @@ class Gate:
 def run(w, identity, config):
     if os.name!='posix':raise ValueError('Live Goose process-tree cleanup is currently tested on Linux only')
     task=w.status(identity)
-    if task['stage']!=0:raise ValueError('Goose demo launcher only implements stage zero; resume via the shared CLI')
+    if task['state']!='ready':raise ValueError('Only a stopped ready task can start; do not retry a blocked run')
+    phase=task['spec']['phases'][task['stage']]
     executable=Path(config['goose_executable']).expanduser().resolve()
     if not executable.is_file():raise ValueError('Native Goose executable missing')
-    gateway=settings(config);selection=task['spec']['selection']
+    gateway=settings(config);selection=phase.get('selection',task['spec']['selection'])
     if selection['model'] not in gateway['models']:raise ValueError('Selected model absent from registered Gateway capabilities')
     lease=w.claim(identity,'goose')
     directory=w.root/'.hwb/runs'/secrets.token_hex(8);directory.mkdir(parents=True)
@@ -111,8 +113,8 @@ def run(w, identity, config):
     (home/'config/config.yaml').write_text('extensions: {}\nGOOSE_MODE: auto\n')
     prompt=directory/'instructions.txt'
     prompt.write_text('''Complete the implementation as the only active harness. Only use workbench tools.
-1. Call context ONCE. It contains the complete concise skill and assignment; no directory exploration is needed.
-2. Call write with path demo/summary.py, expected_sha256=null, and your complete Python source immediately.
+1. Call context ONCE. It contains the complete concise skill, owned files, previous artifacts and assignment.
+2. Follow assignment.instruction. Write only its owned paths, using their current sha256 from context, or null for a missing file. Write the required source/report before running checks. For a reviewer role do not change previous implementation files.
 3. Call check. Fix only if it fails and budget remains, then finish with a short factual report.
 Do not delegate, use another harness, modify checks, claim HTP measurements, or retry a failed model request.
 The launcher will independently recheck and checkpoint after you exit.
@@ -129,11 +131,12 @@ The launcher will independently recheck and checkpoint after you exit.
           '--model',selection['model'],'--max-turns','8','--max-tool-repetitions','2',
           '--output-format','stream-json','--with-extension',extension,'--instructions',str(prompt)]
     plan_id=task['spec'].get('agentctl_plan_id')
+    role=phase.get('role')
     proc=None
     try:
         proc=subprocess.Popen(argv,cwd=w.root,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                               text=True,start_new_session=True)
-        if plan_id:integrations.agentctl(w.root,'record',plan_id,'implementer','running',
+        if plan_id:integrations.agentctl(w.root,'record',plan_id,role,'running',
                                          '--model',selection['model'],'--effort',selection['effort'])
         try:stdout,stderr=proc.communicate(timeout=240)
         except subprocess.TimeoutExpired:
@@ -150,15 +153,20 @@ The launcher will independently recheck and checkpoint after you exit.
         receipt=w.check(identity,lease)
         if not receipt['passed']:raise ValueError('Independent implementation check failed')
         checkpoint=w.checkpoint(identity,lease)
-        if plan_id:integrations.agentctl(w.root,'record',plan_id,'implementer','succeeded')
+        projection='recorded'
+        if plan_id:
+            try:integrations.agentctl(w.root,'record',plan_id,role,'succeeded')
+            except Exception:
+                projection='needs_reconciliation'
+                with w.connect() as con:w.event(con,identity,'agentctl_projection_error',{'role':role})
         return {'task_id':identity,'harness':'goose','checkpoint':checkpoint,
-                'remaining_requests':w.status(identity)['remaining_requests'],'cost':None}
+                'remaining_requests':w.status(identity)['remaining_requests'],'agentctl_projection':projection,'cost':None}
     except Exception as error:
         if proc is not None and proc.poll() is None:
             os.killpg(proc.pid,signal.SIGKILL);proc.wait(timeout=5)
         w.stop(identity,lease,type(error).__name__+': '+str(error))
         if plan_id:
-            try:integrations.agentctl(w.root,'record',plan_id,'implementer','failed')
+            try:integrations.agentctl(w.root,'record',plan_id,role,'failed')
             except Exception:pass
         raise
     finally:gate.close()

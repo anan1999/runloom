@@ -18,15 +18,24 @@ def host(root):
     return json.loads((Path(root)/'.hwb/host.json').read_text())
 
 
+def dependency(root, name):
+    path=Path(host(root)[name])
+    expected=json.loads((Path(root)/'deps.lock.json').read_text())[name]['commit']
+    actual=subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()
+    dirty=subprocess.check_output(['git','-C',str(path),'status','--porcelain'],text=True).strip()
+    if actual!=expected or dirty:raise ValueError('Dependency revision/drift mismatch: '+name)
+    return path
+
+
 def agentctl(root, *args):
     root=Path(root)
-    return command([sys.executable,'-B',str(Path(host(root)['agentctl'])/'agentctl.py'),
+    return command([sys.executable,'-B',str(dependency(root,'agentctl')/'agentctl.py'),
                     '--home',str(root/'.hwb/agentctl'),'--json',*args])
 
 
 def skillctl(root, *args):
     root=Path(root)
-    return command([sys.executable,'-B',str(Path(host(root)['skillctl'])/'skill_manage.py'),
+    return command([sys.executable,'-B',str(dependency(root,'skillctl')/'skill_manage.py'),
                     '--config',str(root/'.hwb/skillctl.json'),*args,'--target','Workbench'])
 
 
@@ -48,6 +57,15 @@ def bootstrap(root, agent_path, skill_path):
 
 
 def install_skills(root):
+    locked=Path(root)/'skillctl.lock.json'
+    if locked.exists():
+        preview=skillctl(root,'lock','restore','--file',str(locked))
+        if not preview.get('ok'):raise ValueError(json.dumps(preview))
+        receipt={'restore_preview':preview}
+        if preview.get('plan_id'):receipt['restore_apply']=skillctl(root,'lock','apply',preview['plan_id'])
+        receipt['lock_check']=skillctl(root,'lock','check','--file',str(locked))
+        (Path(root)/'.hwb/skill-restoration.json').write_text(json.dumps(receipt,indent=2)+'\n')
+        return receipt
     preview=skillctl(root,'preview','install','benchmark-summary')
     if not preview.get('ok'):raise ValueError(json.dumps(preview))
     receipt={'preview':preview}
@@ -75,9 +93,15 @@ def plan(root, task):
 
 def prepare_demo(workbench):
     root=workbench.root
+    existing=workbench.find('benchmark-portability-v1')
+    if existing:
+        current=workbench.status(existing)
+        workbench._protected(current['spec'])
+        return {'task_id':existing,'reattached':True,'state':current['state'],
+                'selection':current['spec']['selection']}
     listing=skillctl(root,'list','--query','benchmark-summary')
     (root/'.hwb/skill-list.json').write_text(json.dumps(listing))
-    task='新增 benchmark 摘要 API，依序實作並以固定案例審查'
+    task='使用 benchmark-summary 技能新增 benchmark 摘要 API，依序實作並以固定案例審查'
     routing,selection=plan(root,task)
     (root/'.hwb/routing.json').write_text(json.dumps(routing,indent=2)+'\n')
     registry=json.loads((root/'agents.json').read_text())

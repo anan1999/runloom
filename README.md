@@ -43,6 +43,16 @@ explicit capability set and creates a task. Its current live-demo profile is
 `default` is not an effort supported by the pinned agentctl version, so it is never
 silently relabeled as `medium`. Registry versions and skills are frozen at task creation.
 
+For a general workflow, inspect `agents`, use `plan --task-file TASK --models-file CAPABILITIES`
+to obtain an actual agentctl proposal, then `create --request-id ID --spec TASK_SPEC.json`
+to freeze your reviewed phases and checks. A phase declares `role`, `agent_version`,
+`instruction`, `write_paths` and a pinned `check`; it may override the task's Gateway
+`selection` with its own supported model/effort pair. See `docs/task-spec.example.json`.
+`plan` does not dispatch or approve side effects. `run-goose --all-stages` explicitly
+continues successful phases with the same task budget; it never retries a blocked phase.
+Existing lockfiles are restored instead of regenerated. Dependencies must match their
+clean Git revisions in `deps.lock.json`; host paths remain private.
+
 ## Goose → Codex on one task
 
 The demo implements a small benchmark metadata API, then independently reviews it.
@@ -81,8 +91,11 @@ python -B -m harness_workbench check TASK_ID --token LEASE
 python -B -m harness_workbench checkpoint TASK_ID --token LEASE
 ```
 
-Keep the lease private. The review stage cannot edit the implementation. To move a
-capsule, start from an empty target workspace and use `restore --file CAPSULE`.
+Keep the lease private. The review stage cannot edit the implementation. For a
+read-only archive, start from an empty target workspace and use `restore --file CAPSULE`.
+Restored tasks cannot acquire a lease or spend budget: live continuity uses the same
+canonical host database (for example via SSH to PING). Administrative relocation of
+that live authority is not implemented. This avoids cloned databases becoming two writers.
 Conflicting files, active ownership, changed checks or tampered hashes block continuation.
 Native sessions stay host-local. Expired/crashed leases are not automatically stolen;
 manual process reconciliation is required before any recovery implementation.

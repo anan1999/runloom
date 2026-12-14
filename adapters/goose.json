@@ -1,0 +1,10 @@
+{
+  "harness":"goose",
+  "mode":"native-cli-scoped-mcp",
+  "platform":"linux",
+  "supports_model_selection":true,
+  "supports_requested_effort":true,
+  "gateway_effort_enforcement":"unverified",
+  "request_budget":"persistent-proxy-reservations",
+  "auto_paid_retry":false
+}

@@ -1,0 +1,10 @@
+{
+  "harness":"codex",
+  "mode":"existing-chat-using-shared-cli",
+  "supports_model_selection":false,
+  "supports_requested_effort":false,
+  "native_model":"unknown",
+  "native_llm_call_budget":"not-intercepted",
+  "checkpoint_authority":"same-host-database",
+  "auto_paid_retry":false
+}

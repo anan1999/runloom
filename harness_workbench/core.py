@@ -141,6 +141,11 @@ class Workbench:
             task['verified'] = json.loads(task['verified']) if task['verified'] else None
             return task
 
+    def find(self, request_id):
+        with self.connect() as con:
+            row=con.execute('SELECT id FROM tasks WHERE request_id=?',(request_id,)).fetchone()
+            return row['id'] if row else None
+
     def claim(self, identity, harness):
         if harness not in ('goose', 'codex', 'claude-code', 'fixture'):
             raise ValueError('Unsupported harness adapter')
@@ -163,13 +168,17 @@ class Workbench:
             task = self._owned(con, identity, token)
             spec = json.loads(task['spec']); self._protected(spec)
             phase = spec['phases'][task['stage']]
-            files = {p: {'sha256': file_hash(self.path(p)), 'text': self.path(p).read_text(encoding='utf-8')}
-                     for p in phase['write_paths'] if self.path(p).exists()}
+            visible=set(phase['write_paths'])
+            for previous in spec['phases'][:task['stage']]:visible.update(previous['write_paths'])
+            files = {p: {'sha256': file_hash(self.path(p)), 'text': self.path(p).read_bytes().decode('utf-8')}
+                     for p in sorted(visible) if self.path(p).exists()}
             skills = {p: {'sha256': spec['protected'][p], 'text': self.path(p).read_text(encoding='utf-8')}
                       for p in spec['protected'] if p.endswith('/SKILL.md')}
             self.event(con, identity, 'context_read', {'harness': task['owner'], 'skills': {p: x['sha256'] for p, x in skills.items()}})
             return {'task_id': identity, 'stage': task['stage'], 'goal': spec['goal'], 'assignment': phase,
-                    'files': files, 'skills': skills, 'model_selection': spec.get('selection'),
+                    'files': files, 'skills': skills,
+                    'model_selection': phase.get('selection',spec.get('selection')) if task['owner']=='goose' else
+                       {'model':None,'effort':None,'source':'existing native harness session; identity unchanged'},
                     'remaining_requests': spec['max_requests']-task['used'], 'retry_policy': 'no automatic paid retry'}
 
     def write(self, identity, token, name, text, expected_sha256):
@@ -195,7 +204,7 @@ class Workbench:
             task=self._owned(con,identity,token);spec=json.loads(task['spec'])
             if task['blocked'] or task['used'] >= spec['max_requests']:
                 raise ValueError('Gateway request budget exhausted or previous request failed')
-            selection=spec['selection']
+            selection=spec['phases'][task['stage']].get('selection',spec['selection'])
             if (model,effort)!=(selection['model'],selection['effort']):
                 raise ValueError('Model/effort differs from frozen role selection')
             count=task['used']+1
@@ -289,8 +298,9 @@ class Workbench:
             for p,text in payload['files'].items():
                 path=self.path(p);path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(text.encode())
             self._protected(spec)
+            # Import is an archive, never a second spend authority. Live harnesses share the canonical host DB.
             con.execute('INSERT INTO tasks(id,request_id,fingerprint,spec,stage,state,used,blocked,checkpoint) VALUES(?,?,?,?,?,?,?,?,?)',
-                        (task['id'],task['request_id'],task['fingerprint'],json.dumps(spec),task['stage'],task['state'],task['used'],task['blocked'],json.dumps(task['checkpoint'])))
+                        (task['id'],task['request_id'],task['fingerprint'],json.dumps(spec),task['stage'],'archived',task['used'],task['blocked'],json.dumps(task['checkpoint'])))
             for event in payload['events']:self.event(con,task['id'],event['kind'],event['detail'])
-            self.event(con,task['id'],'restored',{'capsule_sha256':capsule['sha256']})
+            self.event(con,task['id'],'restored',{'capsule_sha256':capsule['sha256'],'read_only':True,'source_state':task['state']})
         return task['id']

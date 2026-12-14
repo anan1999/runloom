@@ -1,0 +1,12 @@
+{
+  "schema_version":1,
+  "goal":"A reviewed local task with a fixed external check",
+  "max_requests":8,
+  "selection":{"model":"gemini-3.8-flash","effort":"medium"},
+  "protected_paths":["agents.json","deps.lock.json","skillctl.lock.json",".agents/skills/benchmark-summary/SKILL.md","checks/verify_summary.py"],
+  "phases":[{
+    "role":"implementer","agent_version":"0.1.0",
+    "instruction":"Implement summarize(rows), where each row has runtime, baseline_p95_ms, candidate_p95_ms and Boolean quality_passed. Return ordered rows with runtime, speedup=baseline/candidate, and accepted only when quality passes and candidate is strictly lower. Reject invalid timing inputs with ValueError per the benchmark-summary skill, then run the check.",
+    "write_paths":["demo/summary.py"],"check":"checks/verify_summary.py"
+  }]
+}

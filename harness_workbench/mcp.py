@@ -11,8 +11,11 @@ def serve(root, identity, token):
              'path':{'type':'string'},'text':{'type':'string'},'expected_sha256':{'type':['string','null']}},
              'required':['action'],'additionalProperties':False}}
     for line in sys.stdin:
+        request={}
         try:
-            request=json.loads(line);method=request.get('method');args=request.get('params',{})
+            parsed=json.loads(line)
+            if not isinstance(parsed,dict):raise ValueError('JSON-RPC object required')
+            request=parsed;method=request.get('method');args=request.get('params',{})
             if 'id' not in request:continue
             if method=='initialize':
                 result={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'harness-workbench','version':'0.1.0'}}
@@ -29,6 +32,8 @@ def serve(root, identity, token):
             else:
                 print(json.dumps({'jsonrpc':'2.0','id':request['id'],'error':{'code':-32601,'message':'Unsupported method'}}),flush=True);continue
             print(json.dumps({'jsonrpc':'2.0','id':request['id'],'result':result}),flush=True)
+        except json.JSONDecodeError:
+            print(json.dumps({'jsonrpc':'2.0','id':None,'error':{'code':-32700,'message':'Invalid JSON'}}),flush=True)
         except Exception as error:
             print(json.dumps({'jsonrpc':'2.0','id':request.get('id'),
                 'result':{'content':[{'type':'text','text':json.dumps({'error':str(error)})}],'isError':True}}),flush=True)
