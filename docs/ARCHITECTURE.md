@@ -1,4 +1,4 @@
-# Portable task architecture
+# Runloom architecture
 
 ```mermaid
 flowchart TB
@@ -28,3 +28,8 @@ Policy evolution is Git plus fixed-case comparison. A new role/skill version onl
 affects new tasks; a passing process exit alone is never task acceptance.
 This initial version supplies a registry and locked role bindings, not an automatic
 agent optimizer or a concurrent native-session pool.
+
+`main` provides a project-neutral core. Profiles carry application-specific phases,
+owned paths, skill sets and acceptance commands. Named argv checks allow a project to
+use its existing build/test tools. `codex/quantization` supplies an optional domain layer;
+it must not make the shared core depend on ML runtimes or device-specific paths.

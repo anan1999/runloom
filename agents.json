@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "roles": {
-    "implementer": {"version":"0.1.0","domain":"benchmark-reporting","skills":["benchmark-summary"],"capabilities":["read","write","check"],"description":"Implement only the assigned API and run the frozen check."},
-    "reviewer": {"version":"0.1.0","domain":"independent-validation","skills":["benchmark-summary"],"capabilities":["read","write-report","check"],"description":"Review saved implementation, run independent cases, and write a review without changing source."}
+    "implementer": {"version":"0.2.0","domain":"project-implementation","skills":["project-delivery"],"capabilities":["read","write","check"],"description":"Implement only the assigned project files and run its frozen checks."},
+    "reviewer": {"version":"0.2.0","domain":"independent-validation","skills":["project-delivery"],"capabilities":["read","write-report","check"],"description":"Review saved changes and task-specific evidence without changing implementation."}
   }
 }

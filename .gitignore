@@ -5,6 +5,7 @@ __pycache__/
 .hwb/
 .agents/skills/
 demo/summary.py
+demo/solution.py
 demo/review.md
 dist/
 build/

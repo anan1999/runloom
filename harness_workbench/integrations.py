@@ -66,11 +66,15 @@ def install_skills(root):
         receipt['lock_check']=skillctl(root,'lock','check','--file',str(locked))
         (Path(root)/'.hwb/skill-restoration.json').write_text(json.dumps(receipt,indent=2)+'\n')
         return receipt
-    preview=skillctl(root,'preview','install','benchmark-summary')
-    if not preview.get('ok'):raise ValueError(json.dumps(preview))
-    receipt={'preview':preview}
-    if preview.get('plan_id'):receipt['apply']=skillctl(root,'apply',preview['plan_id'])
-    lock=skillctl(root,'lock','create','benchmark-summary','--file',str(Path(root)/'skillctl.lock.json'))
+    names=json.loads((Path(root)/'catalog.json').read_text())['skills']
+    receipt={'installations':[]}
+    for name in names:
+        preview=skillctl(root,'preview','install',name)
+        if not preview.get('ok'):raise ValueError(json.dumps(preview))
+        item={'preview':preview}
+        if preview.get('plan_id'):item['apply']=skillctl(root,'apply',preview['plan_id'])
+        receipt['installations'].append(item)
+    lock=skillctl(root,'lock','create',*names,'--file',str(Path(root)/'skillctl.lock.json'))
     receipt['lock_preview']=lock
     if lock.get('plan_id'):receipt['lock_apply']=skillctl(root,'lock','apply',lock['plan_id'])
     receipt['lock_check']=skillctl(root,'lock','check','--file',str(Path(root)/'skillctl.lock.json'))
@@ -78,43 +82,50 @@ def install_skills(root):
     return receipt
 
 
-def plan(root, task):
-    root=Path(root);capabilities=root/'.hwb/models.json'
-    # This MVP live profile is explicit. Other providers require a capability-bound profile.
-    capabilities.write_text(json.dumps({'gemini-3.8-flash':['medium']}))
+def plan(root, task, models_file):
+    root=Path(root);capabilities=Path(models_file).resolve()
+    if not capabilities.is_file():raise ValueError('Supply actual harness model/effort capabilities')
     result=agentctl(root,'plan',task,'--models',str(capabilities),'--skills',str(root/'.hwb/skill-list.json'),
                     '--slots','1','--strict','--save')
     selected=next(a for a in result['agents'] if a['role']=='implementer')
     if selected['downgraded']:raise ValueError('Unapproved reasoning downgrade')
     return result,{'model':selected['model'],'effort':selected['effort'],
-                  'selection_reason':'Explicit supported capability; standard reporting implementation; strict no downgrade',
+                  'selection_reason':'Agentctl role proposal using caller-supplied capabilities; strict no downgrade',
                   'agentctl_fallback':selected['fallback'],'effective_internal_effort':'unverified'}
 
 
-def prepare_demo(workbench):
+def prepare_profile(workbench, name, models_file):
     root=workbench.root
-    existing=workbench.find('benchmark-portability-v1')
+    if not name or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-_' for c in name):
+        raise ValueError('Invalid project profile name')
+    relative='profiles/'+name+'/profile.json'
+    profile=json.loads(workbench.path(relative).read_text())
+    if profile.get('template_only'):
+        raise ValueError('Profile is a template: bind project-specific assets and acceptance tools before execution')
+    existing=workbench.find(profile['request_id'])
     if existing:
         current=workbench.status(existing)
         workbench._protected(current['spec'])
         return {'task_id':existing,'reattached':True,'state':current['state'],
                 'selection':current['spec']['selection']}
-    listing=skillctl(root,'list','--query','benchmark-summary')
+    protected=['agents.json','deps.lock.json','skillctl.lock.json',relative]+profile['protected_paths']
+    protected+=['.agents/skills/'+skill+'/SKILL.md' for skill in profile['skills']]
+    for path in protected:
+        if not workbench.path(path).is_file():raise ValueError('Missing profile input: '+path)
+    listing=skillctl(root,'list')
     (root/'.hwb/skill-list.json').write_text(json.dumps(listing))
-    task='使用 benchmark-summary 技能新增 benchmark 摘要 API，依序實作並以固定案例審查'
-    routing,selection=plan(root,task)
-    (root/'.hwb/routing.json').write_text(json.dumps(routing,indent=2)+'\n')
+    task=profile['goal']
+    routing,selection=plan(root,task,models_file)
+    (root/'.hwb'/('routing-'+name+'.json')).write_text(json.dumps(routing,indent=2)+'\n')
     registry=json.loads((root/'agents.json').read_text())
-    spec={'schema_version':1,'goal':task,'max_requests':8,'selection':selection,
+    phases=json.loads(json.dumps(profile['phases']))
+    for phase in phases:
+        agent=registry['roles'][phase.get('agent',phase['role'])]
+        phase['agent_version']=agent['version']
+    spec={'schema_version':1,'goal':task,'max_requests':profile['max_requests'],'selection':selection,
           'agentctl_plan_id':routing.get('id'),'agentctl_projection':{k:routing[k] for k in ['level','reasons','agents']},
           'agent_registry_sha256':digest(registry),'native_codex_model':'unknown; preserve existing login',
-          'protected_paths':['agents.json','deps.lock.json','skillctl.lock.json',
-             '.agents/skills/benchmark-summary/SKILL.md','checks/verify_summary.py','checks/verify_review.py'],
-          'phases':[{'role':'implementer','agent_version':registry['roles']['implementer']['version'],
-            'write_paths':['demo/summary.py'],'check':'checks/verify_summary.py',
-            'instruction':'Read context, then WRITE demo/summary.py immediately. Implement summarize(rows): rows is a list of dicts with runtime, baseline_p95_ms, candidate_p95_ms, quality_passed. Numeric times must be finite positive int/float excluding bool, else raise ValueError. Require quality_passed bool. Return one dict per input row preserving order: runtime, speedup=baseline/candidate, accepted=(quality_passed is True and candidate<baseline). Do not add unrelated validation or imports outside standard library. Then call check. No hardware or new HTP claims.'},
-           {'role':'reviewer','agent_version':registry['roles']['reviewer']['version'],
-            'write_paths':['demo/review.md'],'check':'checks/verify_review.py',
-            'instruction':'Read saved implementation, verify independent malformed-number cases, write a concise review in demo/review.md with PASS or FAIL, actual limits, and state no HTP inference was performed. Do not change implementation.'}]}
-    identity=workbench.create('benchmark-portability-v1',spec)
+          'protected_paths':protected,'phases':phases}
+    if profile.get('checks'):spec['checks']=profile['checks']
+    identity=workbench.create(profile['request_id'],spec)
     return {'task_id':identity,'agentctl_plan':routing,'selection':selection}

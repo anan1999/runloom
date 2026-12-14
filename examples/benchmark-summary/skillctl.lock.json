@@ -1,0 +1,24 @@
+{
+  "format": "skillctl-project-lock",
+  "objects": {
+    "ee268e293b958fef6ca730ca26584acfd58201ede5373770ba20fcafe3a454f8": {
+      "text": "---\nname: benchmark-summary\ndescription: Implement and review a small benchmark-report summary without mistaking metadata for new HTP measurements.\n---\n\nRead the supplied API and only edit owned files. Treat every runtime independently.\nAccept a speedup only when quality_passed is exactly true and both p95 values are finite positive numbers.\nBoolean numbers are invalid. Invalid numbers must raise ValueError; never silently coerce strings.\nKeep tests and thresholds unchanged. Call the pinned check before requesting a checkpoint.\nThis task processes synthetic metadata; it does not run neural inference or establish HTP speed.\n"
+    }
+  },
+  "schema_version": 1,
+  "skills": [
+    {
+      "files": {
+        "SKILL.md": "ee268e293b958fef6ca730ca26584acfd58201ede5373770ba20fcafe3a454f8"
+      },
+      "name": "benchmark-summary",
+      "source_revision": {
+        "commit": "e5e29c734d7c7612e78ba8ef017410ce7ce869d4",
+        "dirty": false
+      },
+      "upstream_files": {
+        "SKILL.md": "ee268e293b958fef6ca730ca26584acfd58201ede5373770ba20fcafe3a454f8"
+      }
+    }
+  ]
+}

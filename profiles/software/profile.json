@@ -1,0 +1,12 @@
+{
+  "schema_version":1,
+  "request_id":"runloom-software-demo-v1",
+  "goal":"Use project-delivery to implement and review a small software API",
+  "skills":["project-delivery"],
+  "max_requests":8,
+  "protected_paths":["profiles/software/checks/verify_solution.py","profiles/software/checks/verify_review.py"],
+  "phases":[
+    {"role":"implementer","write_paths":["demo/solution.py"],"check":"profiles/software/checks/verify_solution.py","instruction":"Implement unique_items(values) in demo/solution.py. values must be a list of strings, otherwise raise ValueError. Return {count: len(values), unique: sorted(set(values))}. Preserve the input. Then run the frozen check."},
+    {"role":"reviewer","write_paths":["demo/review.md"],"check":"profiles/software/checks/verify_review.py","instruction":"Read the saved implementation, write a review with PASS or FAIL and actual limitations, then run the independent check. Do not change implementation."}
+  ]
+}

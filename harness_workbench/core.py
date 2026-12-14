@@ -99,6 +99,18 @@ class Workbench:
             names.update(phase['write_paths'])
         return {name: file_hash(self.path(name)) for name in sorted(names) if self.path(name).is_file()}
 
+    def _check_command(self, spec, name):
+        if name in spec['protected']:
+            return [sys.executable,'-B',str(self.path(name)),str(self.root)],60,spec['protected'][name]
+        check=spec.get('checks',{}).get(name,{})
+        argv=check.get('argv');inputs=check.get('inputs');timeout=check.get('timeout',60)
+        if (not isinstance(argv,list) or not argv or not all(isinstance(a,str) and a for a in argv)
+                or not isinstance(inputs,list) or not inputs or any(p not in spec['protected'] for p in inputs)
+                or type(timeout) is not int or not 1<=timeout<=300):
+            raise ValueError('Named check needs argv, pinned inputs and a bounded timeout')
+        expanded=[a.replace('{python}',sys.executable).replace('{root}',str(self.root)) for a in argv]
+        return expanded,timeout,digest(check)
+
     def create(self, request_id, spec):
         spec = json.loads(json.dumps(spec))
         if spec.get('schema_version') != 1 or type(spec.get('max_requests')) is not int or not 0 <= spec['max_requests'] <= 100:
@@ -111,8 +123,9 @@ class Workbench:
         if not spec.get('protected'):
             raise ValueError('Pinned checks and skills required')
         for phase in spec['phases']:
-            if not phase.get('write_paths') or phase.get('check') not in spec['protected']:
+            if not phase.get('write_paths') or not phase.get('check'):
                 raise ValueError('Each phase needs owned files and a pinned check')
+            self._check_command(spec,phase['check'])
             for name in phase['write_paths']:
                 self.path(name)
                 if name in spec['protected']:
@@ -222,13 +235,13 @@ class Workbench:
         with self.connect() as con:
             task=self._owned(con,identity,token);spec=json.loads(task['spec']);self._protected(spec)
             before=self._files(spec);check=spec['phases'][task['stage']]['check']
-        result=subprocess.run([sys.executable,'-B',str(self.path(check)),str(self.root)],
-                              cwd=self.root,capture_output=True,text=True,timeout=60)
+            argv,timeout,check_sha256=self._check_command(spec,check)
+        result=subprocess.run(argv,cwd=self.root,capture_output=True,text=True,timeout=timeout)
         with self.connect() as con:
             current=self._owned(con,identity,token);self._protected(spec)
             if current['stage']!=task['stage'] or before!=self._files(spec):
                 raise ValueError('Files changed during verification')
-            receipt={'passed':result.returncode==0,'check':check,'check_sha256':spec['protected'][check],
+            receipt={'passed':result.returncode==0,'check':check,'check_sha256':check_sha256,
                      'files':before,'stdout':result.stdout[-5000:],'stderr':result.stderr[-1000:],
                      'returncode':result.returncode,'harness':task['owner']}
             con.execute('UPDATE tasks SET verified=? WHERE id=?',(json.dumps(receipt),identity))

@@ -1,5 +1,9 @@
 # Validation, 2026-12-14
 
+This is the historical v0.1.0 pilot, before the Runloom rename and generic profiles.
+Its task records, hashes and outcomes are retained without relabeling them as v0.2.0
+live results. The original layout is available in the [v0.1.0 tag](https://github.com/anan1999/runloom/tree/v0.1.0).
+
 A real native Goose 1.61.1 run on Linux used the existing company Gateway with Gemini 3.8 Flash / requested medium. It read the complete pinned skill through MCP, wrote the assigned source, passed the immutable implementation check and stopped at a checkpoint. Four actual Gateway requests reported 23,716 tokens in total; cost is unknown. No paid retry occurred.
 
 The existing Codex chat claimed the next phase of **the same task ID**, read the saved source and skill, wrote only the review and passed the final check. Source SHA-256 was unchanged. The task completed with four of eight Gateway requests still available; the ledger was not reset. This was a real Codex chat/tool continuation, not a spawned Codex CLI or migrated native chat. Agentctl records implementation and review as succeeded and its external verification as passed.

@@ -11,7 +11,9 @@ def main():
     parser.add_argument('--root',default='.')
     sub=parser.add_subparsers(dest='command',required=True)
     p=sub.add_parser('bootstrap');p.add_argument('--agentctl',required=True);p.add_argument('--skillctl',required=True)
-    sub.add_parser('install-skills');sub.add_parser('demo-init')
+    sub.add_parser('install-skills')
+    p=sub.add_parser('demo-init');p.add_argument('--models-file',required=True)
+    p=sub.add_parser('profile-init');p.add_argument('profile');p.add_argument('--models-file',required=True)
     sub.add_parser('agents')
     p=sub.add_parser('plan');p.add_argument('--task-file',required=True);p.add_argument('--models-file',required=True)
     p.add_argument('--modules',type=int,default=1);p.add_argument('--files',type=int);p.add_argument('--dependencies',type=int,default=0)
@@ -29,7 +31,8 @@ def main():
     args=parser.parse_args();w=Workbench(args.root);cmd=args.command
     if cmd=='bootstrap':result=integrations.bootstrap(w.root,args.agentctl,args.skillctl)
     elif cmd=='install-skills':result=integrations.install_skills(w.root)
-    elif cmd=='demo-init':result=integrations.prepare_demo(w)
+    elif cmd in ('demo-init','profile-init'):
+        result=integrations.prepare_profile(w,'software' if cmd=='demo-init' else args.profile,args.models_file)
     elif cmd=='agents':result=json.loads((w.root/'agents.json').read_text())
     elif cmd=='plan':
         listing=integrations.skillctl(w.root,'list')

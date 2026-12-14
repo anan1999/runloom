@@ -55,7 +55,7 @@ def main(executable):
         with tempfile.TemporaryDirectory(prefix='hwb-native-fixture-') as temp:
             root=Path(temp)
             shutil.copytree(original/'harness_workbench',root/'harness_workbench')
-            shutil.copytree(original/'checks',root/'checks')
+            shutil.copytree(original/'examples/benchmark-summary/checks',root/'checks')
             (root/'skills').mkdir();(root/'skills/SKILL.md').write_text('Only implement the scoped reporting API; fixture only.\n')
             loader=root/'fixture_loader.py'
             loader.write_text('def configuration(with_key=False):\n    return '+repr({
